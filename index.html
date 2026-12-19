@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Lifelong Consistency Tracker</title>
+  <style>
+    :root {
+      --bg: #d4d4d8;         /* Clean neutral grey background */
+      --card: #f4f4f5;       /* Soft off-white/light grey card */
+      --border: #a1a1aa;     /* Crisp grey border */
+      --text: #18181b;       /* Dark charcoal text for strong contrast */
+      --muted: #52525b;      /* Secondary muted grey text */
+      --accent: #0284c7;     /* Clean blue accent */
+      --success: #16a34a;    /* Crisp green */
+      --danger: #dc2626;     /* Crisp red */
+      --input-bg: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding: 12px;
+      line-height: 1.4;
+      overflow-x: hidden;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding: 4px 2px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    h3 {
+      margin: 0 0 12px 0;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    button, input, select {
+      background: var(--input-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      min-height: 42px; /* Touch-friendly height */
+    }
+
+    input:focus, select:focus {
+      outline: 2px solid var(--accent);
+      border-color: var(--accent);
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      background: #e4e4e7;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #ffffff;
+      border: none;
+    }
+
+    button.danger {
+      background: var(--danger);
+      color: #ffffff;
+      border: none;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .between {
+      justify-content: space-between;
+    }
+
+    /* Date Controls */
+    .date-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .date-controls {
+      display: grid;
+      grid-template-columns: 44px 1fr 44px;
+      gap: 8px;
+      align-items: center;
+      width: 100%;
+    }
+
+    .date-controls input[type="date"] {
+      width: 100%;
+      text-align: center;
+      font-weight: 600;
+    }
+
+    .date-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 12px;
+      background: #e4e4e7;
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 8px;
+      border: 1px solid #d4d4d8;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--success);
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
+    /* Add Habit Form */
+    .form-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .form-grid input,
+    .form-grid select {
+      width: 100%;
+    }
+
+    /* Mon-Sun Pills (7 equal columns on phone so they never wrap awkwardly) */
+    .day-pills {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+      margin: 4px 0;
+    }
+
+    .day-pill {
+      padding: 9px 2px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-align: center;
+      transition: background 0.15s;
+    }
+
+    .day-pill.active {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .preset-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .preset-row button {
+      padding: 8px 6px;
+      font-size: 0.82rem;
+      min-height: 38px;
+    }
+
+    /* Habit List Items */
+    .habit-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 4px;
+      border-bottom: 1px solid #d4d4d8;
+    }
+
+    .habit-item:last-child {
+      border-bottom: none;
+      padding-bottom: 4px;
+    }
+
+    .habit-label {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      cursor: pointer;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .habit-label input[type="checkbox"] {
+      width: 22px;
+      height: 22px;
+      min-height: 22px;
+      margin: 2px 0 0 0;
+      flex-shrink: 0;
+      accent-color: var(--success);
+      cursor: pointer;
+    }
+
+    .habit-text {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+      word-break: break-word;
+    }
+
+    .habit-title {
+      font-weight: 600;
+      font-size: 0.96rem;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: #e4e4e7;
+      color: var(--text);
+      font-weight: 600;
+      border: 1px solid #d4d4d8;
+    }
+
+    .badge.cat {
+      color: var(--accent);
+      background: #e0f2fe;
+      border-color: #bae6fd;
+    }
+
+    .delete-btn {
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      min-height: 34px;
+      flex-shrink: 0;
+    }
+
+    /* Analytics */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .stat-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .stat-card.high {
+      border-left: 4px solid var(--success);
+    }
+
+    .stat-card.low {
+      border-left: 4px solid var(--danger);
+    }
+
+    .cat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+      gap: 8px;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    /* Auth Box */
+    .auth-box {
+      max-width: 380px;
+      margin: 48px auto;
+      padding: 20px;
+    }
+
+    .auth-box input {
+      width: 100%;
+      margin-bottom: 10px;
+    }
+
+    /* Desktop enhancements */
+    @media (min-width: 640px) {
+      body {
+        padding: 24px 16px;
+      }
+      .date-bar {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .date-controls {
+        width: auto;
+        grid-template-columns: 42px 170px 42px;
+      }
+      .form-row-desktop {
+        display: grid;
+        grid-template-columns: 1.5fr 1fr;
+        gap: 10px;
+      }
+      .day-pill {
+        font-size: 0.85rem;
+      }
+    }
+
+    /* Extra narrow phones */
+    @media (max-width: 400px) {
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+      .day-pill {
+        font-size: 0.72rem;
+        padding: 8px 1px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Login Screen -->
+  <div id="authScreen" class="card auth-box">
+    <h2 style="margin:0 0 6px 0;">Consistency Tracker</h2>
+    <p class="muted" style="margin:0 0 16px 0;">Sign in with your Firebase account to sync across phone and laptop.</p>
+    <input type="email" id="loginEmail" placeholder="Email address" required />
+    <input type="password" id="loginPassword" placeholder="Password" required />
+    <button class="primary" style="width:100%;" id="loginBtn">Sign In</button>
+    <p id="authError" style="color:var(--danger); font-size:0.85rem; margin:10px 0 0 0;"></p>
+  </div>
+
+  <!-- Main App -->
+  <div id="appScreen" class="container hidden">
+    <header>
+      <h1>Consistency Tracker</h1>
+      <div class="row" style="gap:8px;">
+        <span id="syncStatus" class="muted">Synced</span>
+        <button id="logoutBtn" style="padding:6px 12px; min-height:36px; font-size:0.85rem;">Logout</button>
+      </div>
+    </header>
+
+    <!-- Date & Daily Summary -->
+    <div class="card">
+      <div class="date-bar">
+        <div class="date-controls">
+          <button id="prevDay" aria-label="Previous day">&larr;</button>
+          <input type="date" id="datePicker" />
+          <button id="nextDay" aria-label="Next day">&rarr;</button>
+        </div>
+        <div class="date-meta">
+          <button id="todayBtn" style="padding:6px 12px; min-height:36px; font-size:0.85rem;">Today</button>
+          <strong id="dailyStats" style="font-size:1rem;">0 / 0 (0%)</strong>
+        </div>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="dailyFill"></div></div>
+    </div>
+
+    <!-- Add Habit -->
+    <div class="card">
+      <h3>Add New Habit</h3>
+      <div class="form-grid">
+        <div class="form-row-desktop" style="display:flex; flex-direction:column; gap:8px;">
+          <input type="text" id="habitName" placeholder="e.g., Earned money today? (Yes/No)" />
+          <select id="habitCategory"></select>
+        </div>
+        <div class="day-pills" id="daySelector"></div>
+        <div class="preset-row">
+          <button type="button" id="presetAll">Every Day</button>
+          <button type="button" id="presetWeek">Mon–Fri</button>
+          <button type="button" id="presetEnd">Sat–Sun</button>
+        </div>
+        <button type="button" class="primary" id="addHabitBtn" style="width:100%;">+ Add Habit</button>
+      </div>
+    </div>
+
+    <!-- Habit List -->
+    <div class="card">
+      <h3>Scheduled For <span id="selectedDayLabel"></span></h3>
+      <div id="habitList"></div>
+    </div>
+
+    <!-- Analytics -->
+    <div class="card">
+      <h3>Category Consistency (All-Time)</h3>
+      <div class="stats-grid">
+        <div class="stat-card high">
+          <div class="muted">Highest Consistency</div>
+          <strong id="highCat">—</strong>
+        </div>
+        <div class="stat-card low">
+          <div class="muted">Lowest Consistency</div>
+          <strong id="lowCat">—</strong>
+        </div>
+      </div>
+      <div id="categoryBreakdown"></div>
+    </div>
+  </div>
+
+  <!-- Firebase Modular SDK -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBwmHD7reHm7xmFB-6AgDo0UIkgPE1c9A4",
+      authDomain: "consistency-tracker-61c88.firebaseapp.com",
+      projectId: "consistency-tracker-61c88",
+      storageBucket: "consistency-tracker-61c88.firebasestorage.app",
+      messagingSenderId: "574469266675",
+      appId: "1:574469266675:web:53c22f18a68efe2d96ab86",
+      measurementId: "G-XXPH2Q8HYR"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const analytics = getAnalytics(app);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const CATEGORIES = [
+      "Work", "Daily Earning (Yes/No)", "Money", "Emotional",
+      "Health", "Education", "Project", "Self Learning Skill",
+      "Discipline", "Relationships"
+    ];
+
+    let currentUser = null;
+    let selectedDate = new Date().toISOString().split("T")[0];
+    let selectedDays = [1, 2, 3, 4, 5, 6, 0];
+    let state = {
+      habits: [
+        { id: "h1", name: "Earned money today? (Yes/No)", category: "Daily Earning (Yes/No)", days: [0,1,2,3,4,5,6] },
+        { id: "h2", name: "Deep work session", category: "Work", days: [1,2,3,4,5] }
+      ],
+      logs: {}
+    };
+
+    const authScreen = document.getElementById("authScreen");
+    const appScreen = document.getElementById("appScreen");
+    const syncStatus = document.getElementById("syncStatus");
+    const datePicker = document.getElementById("datePicker");
+    const habitCategory = document.getElementById("habitCategory");
+    const daySelector = document.getElementById("daySelector");
+
+    CATEGORIES.forEach(c => {
+      const opt = document.createElement("option");
+      opt.value = c; opt.textContent = c;
+      habitCategory.appendChild(opt);
+    });
+
+    const displayOrder = [1, 2, 3, 4, 5, 6, 0];
+    function renderDayPills() {
+      daySelector.innerHTML = "";
+      displayOrder.forEach(d => {
+        const el = document.createElement("span");
+        el.className = "day-pill" + (selectedDays.includes(d) ? " active" : "");
+        el.textContent = DAYS[d];
+        el.onclick = () => {
+          if (selectedDays.includes(d)) {
+            if (selectedDays.length > 1) selectedDays = selectedDays.filter(x => x !== d);
+          } else {
+            selectedDays.push(d);
+          }
+          renderDayPills();
+        };
+        daySelector.appendChild(el);
+      });
+    }
+    document.getElementById("presetAll").onclick = () => { selectedDays = [0,1,2,3,4,5,6]; renderDayPills(); };
+    document.getElementById("presetWeek").onclick = () => { selectedDays = [1,2,3,4,5]; renderDayPills(); };
+    document.getElementById("presetEnd").onclick = () => { selectedDays = [0,6]; renderDayPills(); };
+
+    document.getElementById("loginBtn").onclick = async () => {
+      const email = document.getElementById("loginEmail").value.trim();
+      const pass = document.getElementById("loginPassword").value;
+      document.getElementById("authError").textContent = "";
+      try {
+        await signInWithEmailAndPassword(auth, email, pass);
+      } catch (e) {
+        document.getElementById("authError").textContent = e.message;
+      }
+    };
+    document.getElementById("logoutBtn").onclick = () => signOut(auth);
+
+    onAuthStateChanged(auth, async (user) => {
+      currentUser = user;
+      if (user) {
+        authScreen.classList.add("hidden");
+        appScreen.classList.remove("hidden");
+        await loadFromCloud();
+        datePicker.value = selectedDate;
+        renderDayPills();
+        renderAll();
+      } else {
+        authScreen.classList.remove("hidden");
+        appScreen.classList.add("hidden");
+      }
+    });
+
+    async function loadFromCloud() {
+      syncStatus.textContent = "Loading...";
+      const ref = doc(db, "users", currentUser.uid, "tracker", "data");
+      const snap = await getDoc(ref);
+      if (snap.exists()) {
+        state = snap.data();
+      } else {
+        await saveToCloud();
+      }
+      syncStatus.textContent = "Synced";
+    }
+
+    async function saveToCloud() {
+      if (!currentUser) return;
+      syncStatus.textContent = "Saving...";
+      try {
+        const ref = doc(db, "users", currentUser.uid, "tracker", "data");
+        await setDoc(ref, state);
+        syncStatus.textContent = "Synced";
+      } catch (err) {
+        syncStatus.textContent = "Sync error!";
+        console.error(err);
+      }
+    }
+
+    datePicker.onchange = (e) => { selectedDate = e.target.value; renderAll(); };
+    document.getElementById("prevDay").onclick = () => shiftDate(-1);
+    document.getElementById("nextDay").onclick = () => shiftDate(1);
+    document.getElementById("todayBtn").onclick = () => {
+      selectedDate = new Date().toISOString().split("T")[0];
+      datePicker.value = selectedDate;
+      renderAll();
+    };
+    function shiftDate(delta) {
+      const d = new Date(selectedDate + "T00:00:00");
+      d.setDate(d.getDate() + delta);
+      selectedDate = d.toISOString().split("T")[0];
+      datePicker.value = selectedDate;
+      renderAll();
+    }
+
+    document.getElementById("addHabitBtn").onclick = async () => {
+      const name = document.getElementById("habitName").value.trim();
+      if (!name) return;
+      state.habits.push({
+        id: "h_" + Date.now(),
+        name,
+        category: habitCategory.value,
+        days: [...selectedDays]
+      });
+      document.getElementById("habitName").value = "";
+      renderAll();
+      await saveToCloud();
+    };
+
+    function formatSchedule(days) {
+      if (days.length === 7) return "Daily";
+      const s = [...days].sort().join(",");
+      if (s === "1,2,3,4,5") return "Mon–Fri";
+      if (s === "0,6") return "Sat–Sun";
+      return displayOrder.filter(d => days.includes(d)).map(d => DAYS[d]).join(", ");
+    }
+
+    function renderAll() {
+      const dateObj = new Date(selectedDate + "T00:00:00");
+      const dow = dateObj.getDay();
+      document.getElementById("selectedDayLabel").textContent = `${DAYS[dow]} (${selectedDate})`;
+
+      const scheduled = state.habits.filter(h => h.days.includes(dow));
+      const dayLog = state.logs[selectedDate] || {};
+      const list = document.getElementById("habitList");
+      list.innerHTML = "";
+
+      let doneCount = 0;
+      if (scheduled.length === 0) {
+        list.innerHTML = `<p class="muted" style="margin:6px 0;">No habits scheduled for ${DAYS[dow]}.</p>`;
+      }
+
+      scheduled.forEach(h => {
+        const checked = !!dayLog[h.id];
+        if (checked) doneCount++;
+        const row = document.createElement("div");
+        row.className = "habit-item";
+        row.innerHTML = `
+          <label class="habit-label">
+            <input type="checkbox" ${checked ? "checked" : ""} />
+            <span class="habit-text">
+              <span class="habit-title">${h.name}</span>
+              <span class="badges">
+                <span class="badge cat">${h.category}</span>
+                <span class="badge">${formatSchedule(h.days)}</span>
+              </span>
+            </span>
+          </label>
+          <button class="danger delete-btn">Delete</button>
+        `;
+        row.querySelector("input").onchange = async (e) => {
+          if (!state.logs[selectedDate]) state.logs[selectedDate] = {};
+          state.logs[selectedDate][h.id] = e.target.checked;
+          renderAll();
+          await saveToCloud();
+        };
+        row.querySelector("button").onclick = async () => {
+          state.habits = state.habits.filter(x => x.id !== h.id);
+          renderAll();
+          await saveToCloud();
+        };
+        list.appendChild(row);
+      });
+
+      const pct = scheduled.length ? Math.round((doneCount / scheduled.length) * 100) : 0;
+      document.getElementById("dailyStats").textContent = `${doneCount} / ${scheduled.length} (${pct}%)`;
+      document.getElementById("dailyFill").style.width = pct + "%";
+
+      renderAnalytics();
+    }
+
+    function renderAnalytics() {
+      const catStats = {};
+      Object.keys(state.logs).forEach(dateStr => {
+        const dow = new Date(dateStr + "T00:00:00").getDay();
+        const log = state.logs[dateStr];
+        state.habits.filter(h => h.days.includes(dow)).forEach(h => {
+          if (!catStats[h.category]) catStats[h.category] = { done: 0, total: 0 };
+          catStats[h.category].total++;
+          if (log[h.id]) catStats[h.category].done++;
+        });
+      });
+
+      const rows = Object.entries(catStats)
+        .map(([cat, s]) => ({ cat, pct: Math.round((s.done / s.total) * 100), done: s.done, total: s.total }))
+        .sort((a, b) => b.pct - a.pct);
+
+      const high = rows[0];
+      const low = rows[rows.length - 1];
+      document.getElementById("highCat").textContent = high ? `${high.cat} (${high.pct}%)` : "No data yet";
+      document.getElementById("lowCat").textContent = low ? `${low.cat} (${low.pct}%)` : "No data yet";
+
+      const container = document.getElementById("categoryBreakdown");
+      container.innerHTML = rows.length ? "" : `<p class="muted" style="margin:0;">Tick habits to generate category analytics.</p>`;
+      rows.forEach(r => {
+        const div = document.createElement("div");
+        div.style.marginBottom = "10px";
+        div.innerHTML = `
+          <div class="cat-row"><span>${r.cat}</span><span>${r.done}/${r.total} (${r.pct}%)</span></div>
+          <div class="progress-bar" style="height:8px; margin-top:4px;">
+            <div class="progress-fill" style="width:${r.pct}%; background:var(--accent);"></div>
+          </div>
+        `;
+        container.appendChild(div);
+      });
+    }
+  </script>
+</body>
+</html>
