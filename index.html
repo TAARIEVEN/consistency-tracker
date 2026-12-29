@@ -4,16 +4,18 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Lifelong Consistency Tracker</title>
+  <!-- Chart.js for clean responsive graphs -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <style>
     :root {
-      --bg: #d4d4d8;         /* Clean neutral grey background */
-      --card: #f4f4f5;       /* Soft off-white/light grey card */
-      --border: #a1a1aa;     /* Crisp grey border */
-      --text: #18181b;       /* Dark charcoal text for strong contrast */
-      --muted: #52525b;      /* Secondary muted grey text */
-      --accent: #0284c7;     /* Clean blue accent */
-      --success: #16a34a;    /* Crisp green */
-      --danger: #dc2626;     /* Crisp red */
+      --bg: #d4d4d8;
+      --card: #f4f4f5;
+      --border: #a1a1aa;
+      --text: #18181b;
+      --muted: #52525b;
+      --accent: #0284c7;
+      --success: #16a34a;
+      --danger: #dc2626;
       --input-bg: #ffffff;
     }
 
@@ -67,7 +69,7 @@
       padding: 10px 12px;
       border-radius: 10px;
       font-size: 0.95rem;
-      min-height: 42px; /* Touch-friendly height */
+      min-height: 42px;
     }
 
     input:focus, select:focus {
@@ -88,6 +90,12 @@
 
     button.primary {
       background: var(--accent);
+      color: #ffffff;
+      border: none;
+    }
+
+    button.success-btn {
+      background: var(--success);
       color: #ffffff;
       border: none;
     }
@@ -120,6 +128,42 @@
 
     .between {
       justify-content: space-between;
+    }
+
+    /* Net Worth Banner */
+    .nw-banner {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .nw-box {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .nw-box.main {
+      border-left: 4px solid var(--success);
+    }
+
+    .nw-box.day {
+      border-left: 4px solid var(--accent);
+    }
+
+    .nw-value {
+      font-size: 1.35rem;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
+    .nw-form {
+      display: grid;
+      grid-template-columns: 1fr 110px auto;
+      gap: 8px;
+      margin-top: 10px;
     }
 
     /* Date Controls */
@@ -167,6 +211,31 @@
       transition: width 0.25s ease;
     }
 
+    /* Charts */
+    .chart-wrap {
+      position: relative;
+      height: 220px;
+      width: 100%;
+      margin-top: 8px;
+    }
+
+    .toggle-group {
+      display: flex;
+      gap: 6px;
+    }
+
+    .toggle-btn {
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      min-height: 30px;
+    }
+
+    .toggle-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
     /* Add Habit Form */
     .form-grid {
       display: flex;
@@ -179,7 +248,6 @@
       width: 100%;
     }
 
-    /* Mon-Sun Pills (7 equal columns on phone so they never wrap awkwardly) */
     .day-pills {
       display: grid;
       grid-template-columns: repeat(7, 1fr);
@@ -310,13 +378,8 @@
       padding: 12px;
     }
 
-    .stat-card.high {
-      border-left: 4px solid var(--success);
-    }
-
-    .stat-card.low {
-      border-left: 4px solid var(--danger);
-    }
+    .stat-card.high { border-left: 4px solid var(--success); }
+    .stat-card.low { border-left: 4px solid var(--danger); }
 
     .cat-row {
       display: flex;
@@ -345,11 +408,8 @@
       margin-bottom: 10px;
     }
 
-    /* Desktop enhancements */
     @media (min-width: 640px) {
-      body {
-        padding: 24px 16px;
-      }
+      body { padding: 24px 16px; }
       .date-bar {
         flex-direction: row;
         justify-content: space-between;
@@ -360,24 +420,18 @@
         grid-template-columns: 42px 170px 42px;
       }
       .form-row-desktop {
-        display: grid;
+        display: grid !important;
         grid-template-columns: 1.5fr 1fr;
         gap: 10px;
       }
-      .day-pill {
-        font-size: 0.85rem;
-      }
+      .day-pill { font-size: 0.85rem; }
     }
 
-    /* Extra narrow phones */
-    @media (max-width: 400px) {
-      .stats-grid {
-        grid-template-columns: 1fr;
-      }
-      .day-pill {
-        font-size: 0.72rem;
-        padding: 8px 1px;
-      }
+    @media (max-width: 480px) {
+      .stats-grid, .nw-banner { grid-template-columns: 1fr; }
+      .nw-form { grid-template-columns: 1fr 1fr; }
+      .nw-form button { grid-column: span 2; }
+      .day-pill { font-size: 0.72rem; padding: 8px 1px; }
     }
   </style>
 </head>
@@ -403,6 +457,36 @@
       </div>
     </header>
 
+    <!-- Day 1 & Net Worth Dashboard -->
+    <div class="card">
+      <div class="nw-banner">
+        <div class="nw-box main">
+          <div class="muted">Total Net Worth So Far</div>
+          <div class="nw-value" id="totalNetWorth">RM 0.00</div>
+          <div class="muted" id="nwChangeLabel">Day 1 Restart: Starting from zero</div>
+        </div>
+        <div class="nw-box day">
+          <div class="muted">Journey Day</div>
+          <div class="nw-value" id="dayCounter">Day 1</div>
+          <div class="muted" id="restartDateLabel">Started: —</div>
+        </div>
+      </div>
+
+      <div class="nw-form">
+        <input type="number" step="0.01" id="nwAmount" placeholder="RM Amount (e.g. 50)" />
+        <select id="nwType">
+          <option value="add">+ Earned / Saved</option>
+          <option value="sub">- Spent / Loss</option>
+          <option value="set">= Set Exact Balance</option>
+        </select>
+        <button class="success-btn" id="logNwBtn">Update RM</button>
+      </div>
+      <div class="row between" style="margin-top:8px;">
+        <span class="muted" id="selectedDayNw">Today's change: RM 0.00</span>
+        <button id="resetDay1Btn" style="padding:4px 8px; min-height:28px; font-size:0.75rem;">Reset Day 1 to RM 0</button>
+      </div>
+    </div>
+
     <!-- Date & Daily Summary -->
     <div class="card">
       <div class="date-bar">
@@ -417,6 +501,27 @@
         </div>
       </div>
       <div class="progress-bar"><div class="progress-fill" id="dailyFill"></div></div>
+    </div>
+
+    <!-- Consistency & Net Worth Graphs -->
+    <div class="card">
+      <div class="row between" style="margin-bottom:8px;">
+        <h3 style="margin:0;">Consistency Trend (%)</h3>
+        <div class="toggle-group">
+          <button class="toggle-btn active" id="range7Btn">7D</button>
+          <button class="toggle-btn" id="range30Btn">30D</button>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="consistencyChart"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 8px 0;">Net Worth Growth (RM)</h3>
+      <div class="chart-wrap">
+        <canvas id="netWorthChart"></canvas>
+      </div>
     </div>
 
     <!-- Add Habit -->
@@ -478,9 +583,17 @@
     };
 
     const app = initializeApp(firebaseConfig);
-    const analytics = getAnalytics(app);
+    getAnalytics(app);
     const auth = getAuth(app);
     const db = getFirestore(app);
+
+    // Local timezone-safe YYYY-MM-DD (prevents Malaysia +08 UTC drift)
+    function getLocalDateStr(date = new Date()) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      const d = String(date.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
 
     const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
     const CATEGORIES = [
@@ -490,14 +603,22 @@
     ];
 
     let currentUser = null;
-    let selectedDate = new Date().toISOString().split("T")[0];
+    let selectedDate = getLocalDateStr();
     let selectedDays = [1, 2, 3, 4, 5, 6, 0];
+    let chartRange = 7;
+    let consistencyChartInstance = null;
+    let netWorthChartInstance = null;
+
     let state = {
+      startDate: getLocalDateStr(),
       habits: [
         { id: "h1", name: "Earned money today? (Yes/No)", category: "Daily Earning (Yes/No)", days: [0,1,2,3,4,5,6] },
         { id: "h2", name: "Deep work session", category: "Work", days: [1,2,3,4,5] }
       ],
-      logs: {}
+      logs: {},
+      // netWorthLogs maps YYYY-MM-DD -> cumulative net worth OR daily delta
+      // We store daily balance snapshots for accurate history
+      netWorthHistory: {}
     };
 
     const authScreen = document.getElementById("authScreen");
@@ -509,7 +630,8 @@
 
     CATEGORIES.forEach(c => {
       const opt = document.createElement("option");
-      opt.value = c; opt.textContent = c;
+      opt.value = c;
+      opt.textContent = c;
       habitCategory.appendChild(opt);
     });
 
@@ -531,9 +653,23 @@
         daySelector.appendChild(el);
       });
     }
+
     document.getElementById("presetAll").onclick = () => { selectedDays = [0,1,2,3,4,5,6]; renderDayPills(); };
     document.getElementById("presetWeek").onclick = () => { selectedDays = [1,2,3,4,5]; renderDayPills(); };
     document.getElementById("presetEnd").onclick = () => { selectedDays = [0,6]; renderDayPills(); };
+
+    document.getElementById("range7Btn").onclick = () => {
+      chartRange = 7;
+      document.getElementById("range7Btn").classList.add("active");
+      document.getElementById("range30Btn").classList.remove("active");
+      renderCharts();
+    };
+    document.getElementById("range30Btn").onclick = () => {
+      chartRange = 30;
+      document.getElementById("range30Btn").classList.add("active");
+      document.getElementById("range7Btn").classList.remove("active");
+      renderCharts();
+    };
 
     document.getElementById("loginBtn").onclick = async () => {
       const email = document.getElementById("loginEmail").value.trim();
@@ -567,8 +703,16 @@
       const ref = doc(db, "users", currentUser.uid, "tracker", "data");
       const snap = await getDoc(ref);
       if (snap.exists()) {
-        state = snap.data();
+        const data = snap.data();
+        state = {
+          startDate: data.startDate || getLocalDateStr(),
+          habits: Array.isArray(data.habits) ? data.habits : [],
+          logs: data.logs || {},
+          netWorthHistory: data.netWorthHistory || {}
+        };
       } else {
+        state.startDate = getLocalDateStr();
+        state.netWorthHistory[state.startDate] = 0;
         await saveToCloud();
       }
       syncStatus.textContent = "Synced";
@@ -587,18 +731,57 @@
       }
     }
 
+    // Net Worth Helpers
+    function getLatestNetWorth(upToDate = null) {
+      const dates = Object.keys(state.netWorthHistory)
+        .filter(d => !upToDate || d <= upToDate)
+        .sort();
+      if (dates.length === 0) return 0;
+      return Number(state.netWorthHistory[dates[dates.length - 1]]) || 0;
+    }
+
+    document.getElementById("logNwBtn").onclick = async () => {
+      const rawVal = parseFloat(document.getElementById("nwAmount").value);
+      if (isNaN(rawVal) || rawVal < 0) return;
+
+      const type = document.getElementById("nwType").value;
+      const current = getLatestNetWorth(selectedDate);
+      let updated = current;
+
+      if (type === "add") updated = current + rawVal;
+      else if (type === "sub") updated = current - rawVal;
+      else if (type === "set") updated = rawVal;
+
+      state.netWorthHistory[selectedDate] = Number(updated.toFixed(2));
+      document.getElementById("nwAmount").value = "";
+      renderAll();
+      await saveToCloud();
+    };
+
+    document.getElementById("resetDay1Btn").onclick = async () => {
+      if (!confirm("Set today as Day 1 and reset Net Worth to RM 0.00?")) return;
+      const today = getLocalDateStr();
+      state.startDate = today;
+      state.netWorthHistory = { [today]: 0 };
+      selectedDate = today;
+      datePicker.value = today;
+      renderAll();
+      await saveToCloud();
+    };
+
     datePicker.onchange = (e) => { selectedDate = e.target.value; renderAll(); };
     document.getElementById("prevDay").onclick = () => shiftDate(-1);
     document.getElementById("nextDay").onclick = () => shiftDate(1);
     document.getElementById("todayBtn").onclick = () => {
-      selectedDate = new Date().toISOString().split("T")[0];
+      selectedDate = getLocalDateStr();
       datePicker.value = selectedDate;
       renderAll();
     };
+
     function shiftDate(delta) {
       const d = new Date(selectedDate + "T00:00:00");
       d.setDate(d.getDate() + delta);
-      selectedDate = d.toISOString().split("T")[0];
+      selectedDate = getLocalDateStr(d);
       datePicker.value = selectedDate;
       renderAll();
     }
@@ -625,9 +808,37 @@
       return displayOrder.filter(d => days.includes(d)).map(d => DAYS[d]).join(", ");
     }
 
+    function getDayCompletionPct(dateStr) {
+      const dow = new Date(dateStr + "T00:00:00").getDay();
+      const scheduled = state.habits.filter(h => h.days.includes(dow));
+      if (scheduled.length === 0) return null;
+      const log = state.logs[dateStr] || {};
+      const done = scheduled.filter(h => log[h.id]).length;
+      return Math.round((done / scheduled.length) * 100);
+    }
+
     function renderAll() {
-      const dateObj = new Date(selectedDate + "T00:00:00");
-      const dow = dateObj.getDay();
+      // Net worth & Day counter
+      const latestNw = getLatestNetWorth();
+      document.getElementById("totalNetWorth").textContent = `RM ${latestNw.toFixed(2)}`;
+      document.getElementById("restartDateLabel").textContent = `Started: ${state.startDate}`;
+
+      const startObj = new Date(state.startDate + "T00:00:00");
+      const selObj = new Date(selectedDate + "T00:00:00");
+      const diffDays = Math.floor((selObj - startObj) / (1000 * 60 * 60 * 24)) + 1;
+      document.getElementById("dayCounter").textContent = diffDays >= 1 ? `Day ${diffDays}` : "Pre-Day 1";
+
+      const dayNw = state.netWorthHistory[selectedDate];
+      document.getElementById("selectedDayNw").textContent =
+        dayNw !== undefined
+          ? `Recorded balance on ${selectedDate}: RM ${Number(dayNw).toFixed(2)}`
+          : `No RM entry logged on ${selectedDate}`;
+
+      document.getElementById("nwChangeLabel").textContent =
+        latestNw === 0 ? "Day 1 Restart: Starting from zero" : `Up from RM 0.00 baseline`;
+
+      // Habits for selected date
+      const dow = selObj.getDay();
       document.getElementById("selectedDayLabel").textContent = `${DAYS[dow]} (${selectedDate})`;
 
       const scheduled = state.habits.filter(h => h.days.includes(dow));
@@ -637,38 +848,70 @@
 
       let doneCount = 0;
       if (scheduled.length === 0) {
-        list.innerHTML = `<p class="muted" style="margin:6px 0;">No habits scheduled for ${DAYS[dow]}.</p>`;
+        const emptyMsg = document.createElement("p");
+        emptyMsg.className = "muted";
+        emptyMsg.style.margin = "6px 0";
+        emptyMsg.textContent = `No habits scheduled for ${DAYS[dow]}.`;
+        list.appendChild(emptyMsg);
       }
 
+      // Safe DOM creation (prevents XSS)
       scheduled.forEach(h => {
         const checked = !!dayLog[h.id];
         if (checked) doneCount++;
+
         const row = document.createElement("div");
         row.className = "habit-item";
-        row.innerHTML = `
-          <label class="habit-label">
-            <input type="checkbox" ${checked ? "checked" : ""} />
-            <span class="habit-text">
-              <span class="habit-title">${h.name}</span>
-              <span class="badges">
-                <span class="badge cat">${h.category}</span>
-                <span class="badge">${formatSchedule(h.days)}</span>
-              </span>
-            </span>
-          </label>
-          <button class="danger delete-btn">Delete</button>
-        `;
-        row.querySelector("input").onchange = async (e) => {
+
+        const label = document.createElement("label");
+        label.className = "habit-label";
+
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = checked;
+        cb.onchange = async (e) => {
           if (!state.logs[selectedDate]) state.logs[selectedDate] = {};
           state.logs[selectedDate][h.id] = e.target.checked;
           renderAll();
           await saveToCloud();
         };
-        row.querySelector("button").onclick = async () => {
+
+        const textWrap = document.createElement("span");
+        textWrap.className = "habit-text";
+
+        const title = document.createElement("span");
+        title.className = "habit-title";
+        title.textContent = h.name;
+
+        const badges = document.createElement("span");
+        badges.className = "badges";
+
+        const catBadge = document.createElement("span");
+        catBadge.className = "badge cat";
+        catBadge.textContent = h.category;
+
+        const schedBadge = document.createElement("span");
+        schedBadge.className = "badge";
+        schedBadge.textContent = formatSchedule(h.days);
+
+        badges.appendChild(catBadge);
+        badges.appendChild(schedBadge);
+        textWrap.appendChild(title);
+        textWrap.appendChild(badges);
+        label.appendChild(cb);
+        label.appendChild(textWrap);
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "danger delete-btn";
+        delBtn.textContent = "Delete";
+        delBtn.onclick = async () => {
           state.habits = state.habits.filter(x => x.id !== h.id);
           renderAll();
           await saveToCloud();
         };
+
+        row.appendChild(label);
+        row.appendChild(delBtn);
         list.appendChild(row);
       });
 
@@ -677,6 +920,96 @@
       document.getElementById("dailyFill").style.width = pct + "%";
 
       renderAnalytics();
+      renderCharts();
+    }
+
+    function renderCharts() {
+      const labels = [];
+      const consistencyData = [];
+      const netWorthData = [];
+      let runningNw = 0;
+
+      const baseDate = new Date(selectedDate + "T00:00:00");
+      const startWindow = new Date(baseDate);
+      startWindow.setDate(startWindow.getDate() - (chartRange - 1));
+
+      // Seed running net worth from before window if available
+      const startStr = getLocalDateStr(startWindow);
+      const priorDates = Object.keys(state.netWorthHistory).filter(d => d < startStr).sort();
+      if (priorDates.length > 0) {
+        runningNw = Number(state.netWorthHistory[priorDates[priorDates.length - 1]]) || 0;
+      }
+
+      for (let i = 0; i < chartRange; i++) {
+        const d = new Date(startWindow);
+        d.setDate(startWindow.getDate() + i);
+        const dateStr = getLocalDateStr(d);
+        labels.push(`${d.getDate()}/${d.getMonth() + 1}`);
+
+        const pct = getDayCompletionPct(dateStr);
+        consistencyData.push(pct === null ? 0 : pct);
+
+        if (state.netWorthHistory[dateStr] !== undefined) {
+          runningNw = Number(state.netWorthHistory[dateStr]) || 0;
+        }
+        netWorthData.push(runningNw);
+      }
+
+      // Consistency Chart
+      const cCtx = document.getElementById("consistencyChart").getContext("2d");
+      if (consistencyChartInstance) consistencyChartInstance.destroy();
+      consistencyChartInstance = new Chart(cCtx, {
+        type: "line",
+        data: {
+          labels,
+          datasets: [{
+            label: "Consistency %",
+            data: consistencyData,
+            borderColor: "#0284c7",
+            backgroundColor: "rgba(2, 132, 199, 0.15)",
+            borderWidth: 2.5,
+            fill: true,
+            tension: 0.3,
+            pointRadius: 3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { beginAtZero: true, max: 100, ticks: { callback: v => v + "%" } }
+          },
+          plugins: { legend: { display: false } }
+        }
+      });
+
+      // Net Worth Chart
+      const nwCtx = document.getElementById("netWorthChart").getContext("2d");
+      if (netWorthChartInstance) netWorthChartInstance.destroy();
+      netWorthChartInstance = new Chart(nwCtx, {
+        type: "line",
+        data: {
+          labels,
+          datasets: [{
+            label: "Net Worth (RM)",
+            data: netWorthData,
+            borderColor: "#16a34a",
+            backgroundColor: "rgba(22, 163, 74, 0.15)",
+            borderWidth: 2.5,
+            fill: true,
+            tension: 0.25,
+            pointRadius: 3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { beginAtZero: true, ticks: { callback: v => "RM " + v } }
+          },
+          plugins: { legend: { display: false } }
+        }
+      });
     }
 
     function renderAnalytics() {
@@ -701,16 +1034,41 @@
       document.getElementById("lowCat").textContent = low ? `${low.cat} (${low.pct}%)` : "No data yet";
 
       const container = document.getElementById("categoryBreakdown");
-      container.innerHTML = rows.length ? "" : `<p class="muted" style="margin:0;">Tick habits to generate category analytics.</p>`;
+      container.innerHTML = "";
+      if (!rows.length) {
+        const msg = document.createElement("p");
+        msg.className = "muted";
+        msg.style.margin = "0";
+        msg.textContent = "Tick habits to generate category analytics.";
+        container.appendChild(msg);
+        return;
+      }
+
       rows.forEach(r => {
         const div = document.createElement("div");
         div.style.marginBottom = "10px";
-        div.innerHTML = `
-          <div class="cat-row"><span>${r.cat}</span><span>${r.done}/${r.total} (${r.pct}%)</span></div>
-          <div class="progress-bar" style="height:8px; margin-top:4px;">
-            <div class="progress-fill" style="width:${r.pct}%; background:var(--accent);"></div>
-          </div>
-        `;
+
+        const row = document.createElement("div");
+        row.className = "cat-row";
+        const catSpan = document.createElement("span");
+        catSpan.textContent = r.cat;
+        const valSpan = document.createElement("span");
+        valSpan.textContent = `${r.done}/${r.total} (${r.pct}%)`;
+        row.appendChild(catSpan);
+        row.appendChild(valSpan);
+
+        const bar = document.createElement("div");
+        bar.className = "progress-bar";
+        bar.style.height = "8px";
+        bar.style.marginTop = "4px";
+        const fill = document.createElement("div");
+        fill.className = "progress-fill";
+        fill.style.width = r.pct + "%";
+        fill.style.background = "var(--accent)";
+        bar.appendChild(fill);
+
+        div.appendChild(row);
+        div.appendChild(bar);
         container.appendChild(div);
       });
     }
